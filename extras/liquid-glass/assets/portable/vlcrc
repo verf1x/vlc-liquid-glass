@@ -1,0 +1,9 @@
+[qt]
+qt-video-autoresize=0
+qt-fs-controller=0
+qt-dark-palette=1
+qt-privacy-ask=0
+qt-icon-change=0
+[core]
+video-title-show=0
+metadata-network-access=0

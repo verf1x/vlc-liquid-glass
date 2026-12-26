@@ -42,12 +42,12 @@ TimeTooltip::TimeTooltip( QWidget *parent ) :
 
     // Tell Qt that it doesn't need to erase the background before
     // a paintEvent occurs. This should save some CPU cycles.
-    setAttribute( Qt::WA_OpaquePaintEvent );
+    setAttribute( Qt::WA_NoSystemBackground );
     setAttribute( Qt::WA_TranslucentBackground );
     setAttribute( Qt::WA_TransparentForMouseEvents );
 
     // Inherit from the system default font size -5
-    mFont = QFont( "Verdana", qMax( qApp->font().pointSize() - 5, 7 ) );
+    mFont = QFont("Inter",9,QFont::DemiBold);
     mTipX = -1;
 
     // By default the widget is unintialized and should not be displayed
@@ -65,7 +65,7 @@ void TimeTooltip::adjustPosition()
     // Get the bounding box required to print the text and add some padding
     QFontMetrics metrics( mFont );
     QRect textbox = metrics.boundingRect( mDisplayedText );
-    textbox.adjust( -2, -2, 2, 2 );
+    textbox.adjust(-10,-5,10,5);
     textbox.moveTo( 0, 0 );
 
     // Resize the widget to fit our needs
@@ -74,7 +74,7 @@ void TimeTooltip::adjustPosition()
     // The desired label position is just above the target
     QPoint position( mTarget.x() - size.width() / 2,
 #if defined( Q_OS_WIN )
-        mTarget.y() - 2 * size.height() - TIP_HEIGHT / 2 );
+        mTarget.y() - size.height() - 10 - TIP_HEIGHT / 2 );
 #else
         mTarget.y() - size.height() - TIP_HEIGHT / 2 );
 #endif
@@ -113,17 +113,7 @@ void TimeTooltip::buildPath()
 
     // Draw the text box
     mPainterPath = QPainterPath();
-    mPainterPath.addRect( mBox );
-
-    // Draw the tip
-    QPolygonF polygon;
-    polygon << QPoint( qMax( 0, mTipX - 3 ), mBox.height() )
-            << QPoint( mTipX, mBox.height() + TIP_HEIGHT )
-            << QPoint( qMin( mTipX + 3, mBox.width() ), mBox.height() );
-    mPainterPath.addPolygon( polygon );
-
-    // Store the simplified version of the path
-    mPainterPath = mPainterPath.simplified();
+    mPainterPath.addRoundedRect(QRectF(mBox).adjusted(.5,.5,-.5,-.5),12,12);
 }
 
 void TimeTooltip::setTip( const QPoint& target, const QString& time, const QString& text )
@@ -153,13 +143,13 @@ void TimeTooltip::show()
 void TimeTooltip::paintEvent( QPaintEvent * )
 {
     QPainter p( this );
-    p.setRenderHints( QPainter::TextAntialiasing );
+    p.setRenderHints(QPainter::Antialiasing|QPainter::TextAntialiasing);
 
-    p.setPen( Qt::black );
-    p.setBrush( qApp->palette().base() );
+    p.setPen(QColor(255,255,255,65));
+    p.setBrush(QColor(23,23,26,228));
     p.drawPath( mPainterPath );
 
     p.setFont( mFont );
-    p.setPen( QPen( qApp->palette().text(), 1 ) );
+    p.setPen(Qt::white);
     p.drawText( mBox, Qt::AlignCenter, mDisplayedText );
 }

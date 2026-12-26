@@ -44,7 +44,7 @@ ExtendedDialog::ExtendedDialog( intf_thread_t *_p_intf )
 #ifdef __APPLE__
     setWindowFlags( Qt::Drawer );
 #else
-    setWindowFlags( Qt::Tool );
+    setWindowFlags( Qt::Tool | Qt::FramelessWindowHint );
 #endif
 
     setWindowOpacity( var_InheritFloat( p_intf, "qt-opacity" ) );

@@ -51,6 +51,8 @@
 
 #include <vlc_plugin.h>
 #include <vlc_vout_window.h>
+#include "glass.hpp"
+#include "window.hpp"
 
 #ifdef _WIN32 /* For static builds */
  #include <QtPlugin>
@@ -570,7 +572,9 @@ static void *ThreadPlatform( void *obj, char *platform_name )
 #endif
 
     /* Start the QApplication here */
+    QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QVLCApp app( argc, argv );
+    applyDarkPalette(); Glass::style();
 
     /* Set application direction to locale direction,
      * necessary for  RTL locales */
@@ -679,14 +683,16 @@ static void *ThreadPlatform( void *obj, char *platform_name )
     /* Loads and tries to apply the preferred QStyle */
     QString s_style = getSettings()->value( "MainWindow/QtStyle", "" ).toString();
     if (!s_style.isEmpty())
-        QApplication::setStyle( s_style );
+        QApplication::setStyle( new Glass::IconStyle(s_style) );
 
     // Apply dark palette only if dark palette is enabled
     if (isDarkPaletteEnabled(p_intf))
         applyDarkPalette();
 
     /* Launch */
+    auto glass = p_mi ? new Glass::Shell(p_mi, p_intf) : nullptr;
     app.exec();
+    delete glass;
 
     msg_Dbg( p_intf, "QApp exec() finished" );
     if (p_mi != NULL)

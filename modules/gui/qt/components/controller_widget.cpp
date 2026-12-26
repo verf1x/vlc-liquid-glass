@@ -209,7 +209,7 @@ bool SoundWidget::eventFilter( QObject *obj, QEvent *e )
         QMouseEvent *event = static_cast<QMouseEvent*>(e);
         if( event->button() == Qt::LeftButton )
         {
-            if( volumeSlider->orientation() ==  Qt::Vertical )
+            if( volumeMenu && volumeSlider->orientation() == Qt::Vertical )
             {
                 showVolumeMenu( event->pos() );
             }

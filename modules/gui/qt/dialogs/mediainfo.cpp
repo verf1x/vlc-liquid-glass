@@ -54,8 +54,7 @@ MediaInfoDialog::MediaInfoDialog( intf_thread_t *_p_intf,
         setWindowTitle( qtr( "Media Information" ) );
     setWindowRole( "vlc-media-info" );
 
-    setWindowFlags( Qt::Window | Qt::CustomizeWindowHint |
-                    Qt::WindowCloseButtonHint | Qt::WindowMinimizeButtonHint );
+    setWindowFlags( Qt::Window | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint );
 
     /* TabWidgets and Tabs creation */
     infoTabW = new QTabWidget;

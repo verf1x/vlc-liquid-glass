@@ -36,7 +36,7 @@
 BookmarksDialog::BookmarksDialog( intf_thread_t *_p_intf ):QVLCFrame( _p_intf )
 {
     b_ignore_updates = false;
-    setWindowFlags( Qt::Tool );
+    setWindowFlags( Qt::Tool | Qt::FramelessWindowHint );
     setWindowOpacity( var_InheritFloat( p_intf, "qt-opacity" ) );
     setWindowTitle( qtr( "Edit Bookmarks" ) );
     setWindowRole( "vlc-bookmarks" );

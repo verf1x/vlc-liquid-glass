@@ -202,8 +202,7 @@ public:
     QVLCFrame( intf_thread_t *_p_intf ) : QWidget( NULL ), p_intf( _p_intf )
     {
 #ifdef Q_OS_WIN
-        if (isDarkPaletteEnabled(p_intf))
-            setImmersiveDarkModeAttribute(this);
+        // Panes supplies the title bar before first show.
 #endif
     };
     virtual ~QVLCFrame()   {};
@@ -259,8 +258,7 @@ public:
         setWindowFlags( Qt::Dialog|Qt::WindowMinMaxButtonsHint|
                         Qt::WindowSystemMenuHint|Qt::WindowCloseButtonHint );
 #ifdef Q_OS_WIN
-        if (isDarkPaletteEnabled(p_intf))
-            setImmersiveDarkModeAttribute(this);
+        // Panes supplies the title bar before first show.
 #endif
     }
     virtual ~QVLCDialog() {};

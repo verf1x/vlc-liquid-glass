@@ -37,7 +37,7 @@
 GotoTimeDialog::GotoTimeDialog( intf_thread_t *_p_intf)
                : QVLCDialog( (QWidget*)_p_intf->p_sys->p_mi, _p_intf )
 {
-    setWindowFlags( Qt::Tool );
+    setWindowFlags( Qt::Tool | Qt::FramelessWindowHint );
     setWindowTitle( qtr( "Go to Time" ) );
     setWindowRole( "vlc-goto-time" );
 

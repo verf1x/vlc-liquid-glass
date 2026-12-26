@@ -494,7 +494,7 @@ void SeekSlider::paintEvent( QPaintEvent *ev )
         if ( chapters ) foreach( const SeekPoint &point, chapters->getPoints() )
             option.points << point.time;
         QPainter painter( this );
-        style()->drawComplexControl( QStyle::CC_Slider, &option, &painter, this );
+        alternativeStyle->drawComplexControl( QStyle::CC_Slider, &option, &painter, this );
     }
     else
         QSlider::paintEvent( ev );
@@ -804,29 +804,17 @@ void SoundSlider::setMuted( bool m )
 
 void SoundSlider::paintEvent( QPaintEvent *e )
 {
-    QPixmap *paintGradient;
-    if (b_isMuted)
-        paintGradient = &this->pixGradient2;
-    else
-        paintGradient = &this->pixGradient;
-
-    painter.begin( this );
-
-    float f_scale = paintGradient->width() / float( width() );
-    const int offsetDst = int( ( ( width() - ( PADDINGR + PADDINGL ) ) * value() + 100 ) / maximum() ) + PADDINGL;
-    const int offsetSrc = int( ( ( paintGradient->width() - ( PADDINGR + PADDINGL ) * f_scale ) * value() + 100 ) / maximum() + PADDINGL * f_scale );
-
-    painter.drawPixmap( 0, 0, offsetDst, height(), *paintGradient, 0, 0, offsetSrc, paintGradient->height() );
-    painter.drawPixmap( 0, 0, width(), height(), pixOutside, 0, 0,  pixOutside.width(), pixOutside.height() );
-
-    if (dark)
-        painter.setPen(Qt::white);
-    else
-        painter.setPen(foreground);
-    painter.setFont( textfont );
-    painter.drawText( textrect, Qt::AlignRight | Qt::AlignVCenter,
-                      QString::number( value() ) + '%' );
-
-    painter.end();
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
+    int end=width()-PADDINGR, y=height()-7;
+    int x=PADDINGL+qRound(double(end-PADDINGL)*value()/maximum());
+    p.setPen(QPen(QColor(255,255,255,80),4,Qt::SolidLine,Qt::RoundCap));
+    p.drawLine(PADDINGL,y,end,y);
+    QColor ink=b_isMuted?QColor(151,151,151):QColor(249,249,249);
+    p.setPen(QPen(ink,4,Qt::SolidLine,Qt::RoundCap));
+    p.drawLine(PADDINGL,y,x,y);
+    p.setPen(Qt::NoPen);p.setBrush(ink);p.drawEllipse(QPoint(x,y),5,5);
+    p.setPen(ink);p.setFont(QFont("Inter",8));
+    p.drawText(QRect(0,0,width()-4,14),Qt::AlignRight|Qt::AlignVCenter,QString::number(value())+"%");
     e->accept();
 }

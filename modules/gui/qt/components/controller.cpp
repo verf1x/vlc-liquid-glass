@@ -258,10 +258,12 @@ QWidget *AbstractController::createWidget( buttonType_e button, int options )
         break;
     case OPEN_BUTTON:{
         NORMAL_BUTTON( OPEN );
+        OPENButton->setIcon(QIcon(":/glass/open.svg"));
         }
         break;
     case OPEN_SUB_BUTTON:{
         NORMAL_BUTTON( OPEN_SUB );
+        OPEN_SUBButton->setIcon(QIcon(":/glass/captions.svg"));
         }
         break;
     case PREVIOUS_BUTTON:{
@@ -720,9 +722,21 @@ ControlsWidget::ControlsWidget( intf_thread_t *_p_i,
     controlLayout2->setSpacing( 0 ); controlLayout2->setContentsMargins( 0, 0, 0, 0 );
     QString line2 = getSettings()->value( "MainWindow/MainToolbar2", MAIN_TB2_DEFAULT )
                                         .toString();
-    parseAndCreate( line2, controlLayout2 );
+    if(line2=="10;19;20;1;64;3;0-2;4;64;35;9;7"){
+        auto left=new QHBoxLayout, middle=new QHBoxLayout, right=new QHBoxLayout;
+        left->setSpacing(0);middle->setSpacing(0);right->setSpacing(0);
+        parseAndCreate("10;19;20;1",left);
+        parseAndCreate("3;0-2;4",middle);
+        parseAndCreate("35;9;7",right);
+        left->addStretch();right->insertStretch(0);
+        controlLayout2->addLayout(left,1);
+        controlLayout2->addLayout(middle);
+        controlLayout2->addLayout(right,1);
+    }else
+        parseAndCreate( line2, controlLayout2 );
 
     grip = new QSizeGrip( this );
+    grip->setFixedSize(0,0); // Frameless resize handled by Shell
     controlLayout2->addWidget( grip, 0, Qt::AlignBottom|Qt::AlignRight );
 
     if( !b_advancedVisible && advControls ) advControls->hide();

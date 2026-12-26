@@ -483,6 +483,24 @@ void BackgroundWidget::paintEvent( QPaintEvent *e )
         return;
     }
 
+    if (pixmapUrl == defaultArt && height()>150) {
+        QPainter glassPaint(this);
+        glassPaint.setRenderHint(QPainter::Antialiasing);
+        QRadialGradient glow(width()*.49,height()*.37,width()*.64);
+        glow.setColorAt(0,QColor(31,30,30));glow.setColorAt(1,QColor(12,12,13));
+        glassPaint.fillRect(rect(),glow);
+        glassPaint.translate(width()/2,height()/2-18);
+        glassPaint.setBrush(QColor(246,246,246));glassPaint.setPen(Qt::NoPen);
+        for(int i=0;i<3;i++){
+            int y=i*16-32, x=4+6*i;
+            glassPaint.drawPolygon(QPolygon()<<QPoint(-x,y)<<QPoint(x,y)<<QPoint(x+5,y+12)<<QPoint(-x-5,y+12));
+        }
+        glassPaint.drawRoundedRect(-26,12,52,5,2,2);
+        glassPaint.setFont(QFont("Inter",22,QFont::DemiBold));
+        glassPaint.setPen(Qt::white);
+        glassPaint.drawText(QRect(-100,23,200,45),Qt::AlignCenter,QStringLiteral("VLC"));
+        return;
+    }
     int i_maxwidth, i_maxheight;
     QPixmap pixmap = QPixmap( pixmapUrl );
     QPainter painter(this);
@@ -868,7 +886,7 @@ void CoverArtLabel::showArtUpdate( const QString& url )
     }
     else
     {
-        pix = QPixmap( ":/noart.png" );
+        pix = QIcon(":/logo/vlc128.png").pixmap(88,88);
     }
     setPixmap( pix );
 }

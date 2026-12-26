@@ -96,6 +96,8 @@ AboutDialog::AboutDialog( intf_thread_t *_p_intf)
         linkColor = "#0057ae";
     }
 
+    ui.horizontalFrame->setStyleSheet("background:transparent;");
+    ui.footer->setStyleSheet("background:rgba(255,255,255,10);border-radius:11px;");
     ui.version->setText(qfu( " " VERSION_MESSAGE ) );
     ui.title->setText("<html><head/><body><p><span style=\" font-size:26pt;\"> " + qtr( "VLC media player" ) + " </span></p></body></html>");
     QString translatedString = qtr( "<p>VLC media player is a free and open source media player, encoder, and streamer made by the volunteers of the <a href=\"http://www.videolan.org/\"><span style=\" text-decoration: underline; color:#0057ae;\">VideoLAN</span></a> community.</p><p>VLC uses its internal codecs, works on essentially every popular platform, and can read almost all files, CDs, DVDs, network streams, capture cards and other media formats!</p><p><a href=\"http://www.videolan.org/contribute/\"><span style=\" text-decoration: underline; color:#0057ae;\">Help and join us!</span></a>" );
@@ -168,7 +170,9 @@ bool AboutDialog::eventFilter(QObject *obj, QEvent *event)
             }
             else
             {
-                ui.version->setText(qfu( " " VERSION_MESSAGE ) );
+                ui.horizontalFrame->setStyleSheet("background:transparent;");
+    ui.footer->setStyleSheet("background:rgba(255,255,255,10);border-radius:11px;");
+    ui.version->setText(qfu( " " VERSION_MESSAGE ) );
                 b_advanced = false;
             }
             return true;
