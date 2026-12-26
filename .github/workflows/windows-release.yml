@@ -1,0 +1,123 @@
+name: Windows release
+on:
+  push:
+    branches: [liquid-glass]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'verf1x/vlc-liquid-glass' && github.ref == 'refs/heads/liquid-glass'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qtbase5-dev-tools qtchooser g++-mingw-w64-x86-64-posix p7zip-full zip unzip
+      - name: Cross-compile the Windows player
+        run: bash extras/liquid-glass/ci-build.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: player
+          path: player.zip
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+
+  test:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: player
+      - name: Generate the plugin cache and launch a disposable copy
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $package = Join-Path $PWD 'package'
+          $test = Join-Path $env:RUNNER_TEMP 'test player'
+          [IO.Compression.ZipFile]::ExtractToDirectory("$PWD/player.zip", $package)
+          $cache = Start-Process "$package/vlc-cache-gen.exe" -ArgumentList ('"' + $package + '\plugins"') -PassThru -Wait
+          if ($cache.ExitCode -ne 0 -or !(Test-Path "$package/plugins/plugins.dat")) { throw 'Plugin cache failed' }
+          Copy-Item $package $test -Recurse
+          $p = Start-Process "$test/vlc.exe" -ArgumentList '--no-one-instance','--no-audio','--no-qt-privacy-ask','-I','qt' -PassThru
+          try {
+            for ($i=0; $i -lt 90; $i++) {
+              Start-Sleep -Milliseconds 500
+              $p.Refresh()
+              if ($p.HasExited) { throw "VLC exited with code $($p.ExitCode)" }
+              if ($p.MainWindowHandle -ne 0 -and $p.Responding -and
+                  ($p.Modules.FileName -contains "$test\plugins\gui\libqt_plugin.dll")) {
+                Write-Host "Qt window ready. PID $($p.Id)"
+                break
+              }
+            }
+            if ($i -eq 90) { throw 'VLC did not open the bundled Qt interface' }
+          } finally {
+            if (!$p.HasExited) {
+              [void]$p.CloseMainWindow()
+              if (!$p.WaitForExit(5000)) { $p.Kill() }
+            }
+          }
+          [IO.Compression.ZipFile]::CreateFromDirectory($package, "$PWD/verified.zip")
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified
+          path: verified.zip
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified
+      - name: Publish the next patch once per commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$GH_REPO/commits/liquid-glass" --jq .sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "A newer commit is queued. Skipping publication."
+            exit 0
+          fi
+          tags=$(gh api --paginate "repos/$GH_REPO/tags?per_page=100" --jq '.[] | select(.name | test("^v[0-9]+[.][0-9]+[.][0-9]+$")) | [.name,.commit.sha] | @tsv')
+          if grep -Fq "$GITHUB_SHA" <<< "$tags"; then
+            echo "Already tagged $GITHUB_SHA"
+            exit 0
+          fi
+          last=$(cut -f1 <<< "$tags" | sort -V | tail -1)
+          tag="${last%.*}.$((${last##*.}+1))"
+          file=VLC-Liquid-Glass-win64.zip
+          mv verified.zip "$file"
+          unzip -q "$file" licenses/SOURCES.txt
+          sed -i "s/1[.]0[.]1/${tag#v}/g" licenses/SOURCES.txt
+          zip -q "$file" licenses/SOURCES.txt
+          unzip -tq "$file"
+          sha256sum "$file" > SHA256SUMS.txt
+          gh release create "$tag" "$file" SHA256SUMS.txt --target "$GITHUB_SHA" --latest \
+            --title "VLC Liquid Glass ${tag#v} · Windows x64" \
+            --notes "Extract the full ZIP to a writable folder and run vlc.exe. This Windows x64 build is unsigned. [Changes since $last](https://github.com/$GH_REPO/compare/$last...$tag)." \
+            --generate-notes --notes-start-tag "$last"

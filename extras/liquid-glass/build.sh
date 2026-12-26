@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build only the Windows shell and Qt interface against a stock VLC 3.0.24 x64 runtime.
-set -eu
+set -euo pipefail
 V=$(cd "$(dirname "$0")/../.." && pwd)
 G="$V/extras/liquid-glass"
 Q="$V/modules/gui/qt"
@@ -18,7 +18,12 @@ cp -r "$G/assets/." "$N/"
 cp "$G/win64-config.h" "$V/config.h"
 cd "$Q"
 CXX=x86_64-w64-mingw32-g++
-flags=(-mcrtdll=msvcrt-os -include "$G/msvcrt.hpp" -O1 -pipe -w -std=gnu++17 -fpermissive -DQT_USE_QSTRINGBUILDER -DQT_NO_CAST_FROM_BYTEARRAY -DQT_NO_DEBUG -DQT_WIDGETS_LIB -DQT_GUI_LIB -DQT_CORE_LIB -D__PLUGIN__ -DMODULE_STRING='"qt"' -DHAVE_CONFIG_H -DUPDATE_CHECK -DENABLE_VLM -DENABLE_SOUT -I. -I$V -I$V/include -I$T/include/QtGui/5.15.2/QtGui -I$T/include/QtCore/5.15.2 -I$T/include -I$T/include/Qt{Core,Widgets,Gui,WinExtras,Network,Svg})
+# Older MinGW toolchains on Ubuntu default to MSVCRT and lack -mcrtdll.
+crt=()
+if "$CXX" -mcrtdll=msvcrt-os -x c++ -E /dev/null >/dev/null 2>&1; then
+    crt=(-mcrtdll=msvcrt-os)
+fi
+flags=("${crt[@]}" -include "$G/msvcrt.hpp" -O1 -pipe -w -std=gnu++17 -fpermissive -DQT_USE_QSTRINGBUILDER -DQT_NO_CAST_FROM_BYTEARRAY -DQT_NO_DEBUG -DQT_WIDGETS_LIB -DQT_GUI_LIB -DQT_CORE_LIB -D__PLUGIN__ -DMODULE_STRING='"qt"' -DHAVE_CONFIG_H -DUPDATE_CHECK -DENABLE_VLM -DENABLE_SOUT -I. -I$V -I$V/include -I$T/include/QtGui/5.15.2/QtGui -I$T/include/QtCore/5.15.2 -I$T/include -I$T/include/Qt{Core,Widgets,Gui,WinExtras,Network,Svg})
  sed 's/@VERSION_MAJOR@/3/g;s/@VERSION_MINOR@/0/g;s/@VERSION_REVISION@/24/g' "$V/include/vlc/libvlc_version.h.in" > "$V/include/vlc/libvlc_version.h"
  python3 - "$V" <<'PY'
 import sys,pathlib,json
@@ -32,8 +37,8 @@ PY
 cp "$N/libvlccore.dll" .
 export CXX
  printf "%q\n" "${flags[@]}" >flags
- cat files | xargs -P"${JOBS:-6}" -n1 bash -c 'o=${1%.cpp}.o; "$CXX" @flags -c "$1" -o "$o" 2>"$1.log" || { echo failed "$1"; exit 1; }' _
- "$CXX" -mcrtdll=msvcrt-os -shared -o libqt_plugin.dll $(sed 's/cpp$/o/' files) ./libvlccore.dll -L$T/lib -lQt5Widgets -lQt5Gui -lQt5Core -lQt5Svg -lQt5WinExtras -lQt5Network -lole32 -loleaut32 -lcomctl32 -luuid -lshell32 -lgdi32 -luser32 -lwinmm -ldwmapi -lshlwapi -lws2_32 -ladvapi32 -Wl,-Map,native.map -s
+ cat files | xargs -P"${JOBS:-6}" -n1 bash -c 'o=${1%.cpp}.o; "$CXX" @flags -c "$1" -o "$o" 2>"$1.log" || { echo failed "$1"; head -80 "$1.log" >&2; exit 1; }' _
+ "$CXX" "${crt[@]}" -shared -o libqt_plugin.dll $(sed 's/cpp$/o/' files) ./libvlccore.dll -L$T/lib -lQt5Widgets -lQt5Gui -lQt5Core -lQt5Svg -lQt5WinExtras -lQt5Network -lole32 -loleaut32 -lcomctl32 -luuid -lshell32 -lgdi32 -luser32 -lwinmm -ldwmapi -lshlwapi -lws2_32 -ladvapi32 -Wl,-Map,native.map -s
 chmod -R u+rwX "$N/plugins"
 cp libqt_plugin.dll "$N/plugins/gui/"
 cd "$V/bin"
@@ -48,14 +53,14 @@ cat >qt_runtime.cpp <<'CPP'
 #include <QSvgRenderer>
 extern "C" const QMetaObject *const qtRuntime[] = {&QApplication::staticMetaObject,&QSvgRenderer::staticMetaObject};
 CPP
-x86_64-w64-mingw32-g++ -mcrtdll=msvcrt-os -include "$G/msvcrt.hpp" -w -O2 -I$T/include -I$T/include/Qt{Core,Widgets,Gui,Svg} -c qt_runtime.cpp
+x86_64-w64-mingw32-g++ "${crt[@]}" -include "$G/msvcrt.hpp" -w -O2 -I$T/include -I$T/include/Qt{Core,Widgets,Gui,Svg} -c qt_runtime.cpp
 cp "$N/libvlc.dll" .
-x86_64-w64-mingw32-gcc -mcrtdll=msvcrt-os -std=gnu11 -I.. -I../include -DHAVE_CONFIG_H -O2 -w -c ../compat/setenv.c
+x86_64-w64-mingw32-gcc "${crt[@]}" -std=gnu11 -I.. -I../include -DHAVE_CONFIG_H -O2 -w -c ../compat/setenv.c
 for src in winvlc cachegen; do
-  x86_64-w64-mingw32-gcc -mcrtdll=msvcrt-os -std=gnu11 -I.. -I../include -DHAVE_CONFIG_H -O2 -w -c $src.c
+  x86_64-w64-mingw32-gcc "${crt[@]}" -std=gnu11 -I.. -I../include -DHAVE_CONFIG_H -O2 -w -c $src.c
   opts=setenv.o; name=vlc-cache-gen
   if [ "$src" = winvlc ]; then opts=-mwindows; name=vlc;fi
-  x86_64-w64-mingw32-g++ -mcrtdll=msvcrt-os $opts $src.o glass.o qt_runtime.o ./libvlc.dll -L$T/lib -lQt5Widgets -lQt5Svg -lQt5Gui -lQt5Core -lshell32 -lole32 -luuid -s -o "$N/$name.exe"
+  x86_64-w64-mingw32-g++ "${crt[@]}" $opts $src.o glass.o qt_runtime.o ./libvlc.dll -L$T/lib -lQt5Widgets -lQt5Svg -lQt5Gui -lQt5Core -lshell32 -lole32 -luuid -s -o "$N/$name.exe"
 done
 
 
