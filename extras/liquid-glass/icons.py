@@ -49,6 +49,8 @@ if __name__=='__main__':
         path=dest/(group.replace('/','_')+'-'+key+'.svg')
         if not path.exists() or path.read_text()!=svg:path.write_text(svg)
         return str(path)
+    for logo in qrc.findall("./qresource[@prefix='/logo']/file"):
+        logo.text = str(root / "brand" / "cone.png")
     for g in qrc:
         group=g.get("prefix").strip('/')
         if group not in groups:continue

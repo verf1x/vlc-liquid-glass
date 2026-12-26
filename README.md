@@ -1,5 +1,9 @@
 # VLC Liquid Glass
 
+[Download for Windows x64](https://github.com/verf1x/vlc-liquid-glass/releases/latest/download/VLC-Liquid-Glass-win64.zip) · [Release notes and checksums](https://github.com/verf1x/vlc-liquid-glass/releases/latest)
+
+Extract the whole ZIP to a writable folder and open `vlc.exe`. To add desktop and Start menu shortcuts on a fresh install, run `.\install.ps1 -Package .` from the extracted folder in PowerShell.
+
 A Windows x64 fork of [VLC 3.0.24](https://github.com/videolan/vlc/tree/3.0.24) with a redesigned Qt interface.
 
 ![Floating playback controls over a sunset in Algonquin Park](extras/liquid-glass/demo/sunset.png)

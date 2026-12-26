@@ -18,7 +18,7 @@ foreach ($location in 'Desktop','Programs') {
     $link = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath($location)) 'VLC Liquid Glass.lnk'))
     $link.TargetPath = $exe
     $link.WorkingDirectory = $target
-    $link.IconLocation = "$exe,0"
+    $link.IconLocation = "$target\liquid-glass.ico,0"
     $link.Arguments = '--no-one-instance'
     $link.Description = 'VLC Liquid Glass'
     $link.Save()

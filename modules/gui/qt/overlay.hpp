@@ -43,16 +43,6 @@
     bool immersive=false;
     bool arranging=false;
     qint64 upperUntil=0;
-    void updateShape(){
-        if(window->isFullScreen()||window->isMaximized()){
-            window->clearMask();
-            return;
-        }
-        QPainterPath edge;
-        edge.addRoundedRect(QRectF(window->rect()),16,16);
-        auto shape=QRegion(edge.toFillPolygon().toPolygon());
-        if(window->mask()!=shape)window->setMask(shape);
-    }
     QPointer<QWidget> sound,controls,input;
     int buttonSize=0;
     QPointer<QSlider> level;
@@ -174,7 +164,6 @@
     void syncGeometry(){
         if(arranging||!upper.face||!lower.face)return;
         QScopedValueRollback<bool> lock(arranging,true);
-        updateShape();
         if(!window->isVisible()||window->isMinimized()){
             upper.hide();lower.hide();volume.hide();return;
         }
@@ -197,7 +186,7 @@
     }
     void arrangeTop(const QRect &area){
         windowButtons->move(area.width()-107,6);
-        header->setGeometry(9,6,qMax(40,qMin(idealMenu,windowButtons->x()-18)),28);
+        header->setGeometry(36,6,qMax(40,qMin(idealMenu,windowButtons->x()-45)),28);
         fit(upper,QSize(area.width(),headerHeight));
     }
     void animate(){

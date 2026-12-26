@@ -92,6 +92,20 @@ MainInterfaceWin32::MainInterfaceWin32( intf_thread_t *_p_intf )
     if (taskbar_wmsg == 0)
         msg_Warn( p_intf, "Failed to register TaskbarButtonCreated message" );
     qApp->installNativeEventFilter(this);
+    // The base constructor restored the client geometry with a system
+    // caption. Preserve that rectangle when reclaiming the caption space.
+    if (HWND hwnd = WinId(this))
+    {
+        RECT frame;
+        POINT origin = { 0, 0 };
+        UINT flags = SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOACTIVATE;
+        if (!IsZoomed(hwnd) && !IsIconic(hwnd) && !isFullScreen() &&
+            GetWindowRect(hwnd, &frame) && ClientToScreen(hwnd, &origin))
+            SetWindowPos(hwnd, nullptr, frame.left, origin.y,
+                         frame.right - frame.left, frame.bottom - origin.y, flags);
+        else
+            SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, flags | SWP_NOMOVE | SWP_NOSIZE);
+    }
 }
 
 MainInterfaceWin32::~MainInterfaceWin32()
@@ -223,6 +237,22 @@ bool MainInterfaceWin32::nativeEventFilter(const QByteArray &, void *message, lo
 #endif
 {
     MSG * msg = static_cast<MSG*>( message );
+
+    // Keep the native resizable frame and DWM corners. Only reclaim the
+    // caption for the glass toolbar. Qt drops WS_CAPTION in fullscreen.
+    if (msg->message == WM_NCCALCSIZE && msg->wParam && msg->hwnd &&
+        msg->hwnd == WinId(this) &&
+        (GetWindowLongPtrW(msg->hwnd, GWL_STYLE) & WS_CAPTION) == WS_CAPTION)
+    {
+        auto params = reinterpret_cast<NCCALCSIZE_PARAMS *>(msg->lParam);
+        const RECT outer = params->rgrc[0];
+        DefWindowProcW(msg->hwnd, WM_NCCALCSIZE, msg->wParam, msg->lParam);
+        RECT &client = params->rgrc[0];
+        // The invisible resize border extends beyond the work area on maximize.
+        client.top = outer.top + (IsZoomed(msg->hwnd) ? client.left - outer.left : 0);
+        *result = 0;
+        return true;
+    }
 
     if (msg->message == taskbar_wmsg)
     {
