@@ -53,3 +53,9 @@ The previews combine captured Qt controls with decoded video frames. A scripted 
 
 - Sunset and menu previews use [Algonquin Sunset 2560](https://commons.wikimedia.org/wiki/File:Algonquin_Sunset_2560.webm) by Alexander Kondratskiy, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 - Aurora and lens previews use [Aurora Australis as seen from ISS](https://svs.gsfc.nasa.gov/31281/) from NASA Scientific Visualization Studio, Global Science and Technology Inc. and Marit Jentoft-Nilsen.
+
+## Automatic releases
+
+[Windows release](https://github.com/verf1x/vlc-liquid-glass/actions/workflows/windows-release.yml) runs after pushes and merges to `liquid-glass`. It compiles the launcher, cache generator and Qt plugin from the commit. It uses the checksum-pinned [v1.0.1 archive](https://github.com/verf1x/vlc-liquid-glass/releases/tag/v1.0.1) for the VLC 3.0.24 runtime, compiler libraries and licenses. Keep that asset available until the runtime pin is updated.
+
+A Windows runner builds the plugin cache and checks that the player opens a responsive window with the bundled Qt plugin. The publish job increments the patch version and uploads the ZIP and SHA-256 checksum. Superseded commits and previously tagged commits are skipped. To retry a failed build, use **Run workflow** on `liquid-glass`.
