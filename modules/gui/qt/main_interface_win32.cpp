@@ -238,6 +238,35 @@ bool MainInterfaceWin32::nativeEventFilter(const QByteArray &, void *message, lo
 {
     MSG * msg = static_cast<MSG*>( message );
 
+    // The custom caption covers the top resize border. Let the parent
+    // handle just its outer two pixels, keeping cursor ownership in Windows.
+    if (msg->message == WM_NCHITTEST && msg->hwnd && !isFullScreen() && !isMaximized())
+    {
+        const HWND main = WinId(this);
+        RECT bounds;
+        if (main && (msg->hwnd == main || GetParent(msg->hwnd) == main) &&
+            GetWindowRect(main, &bounds))
+        {
+            const int y = static_cast<short>(HIWORD(msg->lParam)) - bounds.top;
+            if (y >= 0 && y < 2)
+            {
+                if (msg->hwnd == main)
+                {
+                    const int x = static_cast<short>(LOWORD(msg->lParam));
+                    *result = x < bounds.left + 12 ? HTTOPLEFT :
+                              x >= bounds.right - 12 ? HTTOPRIGHT : HTTOP;
+                    return true;
+                }
+                QWidget *host = QWidget::find(reinterpret_cast<WId>(msg->hwnd));
+                if (host && host->objectName() == QLatin1String("glassHeaderHost"))
+                {
+                    *result = HTTRANSPARENT;
+                    return true;
+                }
+            }
+        }
+    }
+
     // Keep the native resizable frame and DWM corners. Only reclaim the
     // caption for the glass toolbar. Qt drops WS_CAPTION in fullscreen.
     if (msg->message == WM_NCCALCSIZE && msg->wParam && msg->hwnd &&

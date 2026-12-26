@@ -216,6 +216,20 @@ class Shell final: public QObject {
     QTimer clock;
     Sampler worker;
     QPointer<QMenuBar> header;
+    QPointer<QAction> pressedMenu;
+    QPoint pressPoint;
+    bool forwardingClick=false;
+
+    bool movePlayer(){
+        // The toolbar lives in a child HWND. Hand the drag to the top-level
+        // window so Windows can restore, snap and move it across monitors.
+        const HWND hwnd=reinterpret_cast<HWND>(window->winId());
+        POINT screen;
+        if(!GetCursorPos(&screen))return false;
+        ReleaseCapture();
+        SendMessageW(hwnd,WM_NCLBUTTONDOWN,HTCAPTION,MAKELPARAM(screen.x,screen.y));
+        return true;
+    }
     #include "overlay.hpp"
     QList<QPointer<QWidget>> bars;
     bool sampling=false;
@@ -233,6 +247,7 @@ public:
         auto original=mw->menuBar();
         original->setFixedHeight(0);
         upper.host=makeHost();
+        upper.host->setObjectName("glassHeaderHost");
         auto strip=new QWidget(upper.host);
         strip->setObjectName("glassStrip");
         auto logo=new QLabel(strip);
@@ -342,38 +357,50 @@ public:
             }
 
         }
-        if(e->type()!=QEvent::MouseButtonPress && e->type()!=QEvent::MouseButtonDblClick && e->type()!=QEvent::MouseMove)return false;
+        const auto type=e->type();
+        if(type==QEvent::WindowDeactivate || type==QEvent::UngrabMouse)
+            pressedMenu.clear();
+        if(forwardingClick || (type!=QEvent::MouseButtonPress &&
+           type!=QEvent::MouseButtonDblClick && type!=QEvent::MouseButtonRelease &&
+           type!=QEvent::MouseMove))return false;
         auto w=qobject_cast<QWidget*>(obj);
-        if(w && w->objectName()=="glassCaption" && e->type()==QEvent::MouseButtonPress &&
-           static_cast<QMouseEvent*>(e)->button()==Qt::LeftButton && w->window()->windowHandle())
-            return w->window()->windowHandle()->startSystemMove();
-        if(!w||window->isFullScreen())return false;
-        if(w->window()!=window && w->window()!=upper.host)return false;
+        if(!w)return false;
         auto m=static_cast<QMouseEvent*>(e);
-        QPoint pt=window->mapFromGlobal(m->globalPos());
-        Qt::Edges edges;
-        if(!window->isMaximized()){
-            if(pt.x()<3)edges|=Qt::LeftEdge;
-            if(pt.x()>=window->width()-3)edges|=Qt::RightEdge;
-            if(pt.y()<3)edges|=Qt::TopEdge;
-            if(pt.y()>=window->height()-5)edges|=Qt::BottomEdge;
+        if(w->objectName()=="glassCaption" && type==QEvent::MouseButtonPress &&
+           m->button()==Qt::LeftButton && w->window()->windowHandle())
+            return w->window()->windowHandle()->startSystemMove();
+        if(window->isFullScreen() || QApplication::activePopupWidget())return false;
+        if(w->window()!=window && w->window()!=upper.host)return false;
+        // A press on a menu label is ambiguous until release or drag.
+        if(pressedMenu && w==header){
+            if(type==QEvent::MouseMove && (m->buttons()&Qt::LeftButton)){
+                if((m->globalPos()-pressPoint).manhattanLength()<QApplication::startDragDistance())
+                    return true;
+                pressedMenu.clear();
+                return movePlayer();
+            }
+            if(type==QEvent::MouseButtonRelease && m->button()==Qt::LeftButton){
+                bool click=header->actionAt(m->pos())==pressedMenu;
+                pressedMenu.clear();
+                if(!click)return true;
+                QScopedValueRollback<bool> guard(forwardingClick,true);
+                QMouseEvent press(QEvent::MouseButtonPress,m->localPos(),m->windowPos(),
+                                  m->screenPos(),Qt::LeftButton,Qt::LeftButton,m->modifiers());
+                QApplication::sendEvent(header,&press);
+                return false;
+            }
         }
-        if(e->type()==QEvent::MouseMove){
-            if(edges){
-                Qt::CursorShape shape=Qt::SizeVerCursor;
-                if(edges& (Qt::LeftEdge|Qt::RightEdge)){
-                    shape=Qt::SizeHorCursor;
-                    if(edges&(Qt::TopEdge|Qt::BottomEdge))shape=(bool(edges&Qt::TopEdge)==bool(edges&Qt::LeftEdge))?Qt::SizeFDiagCursor:Qt::SizeBDiagCursor;
-                }
-                w->setCursor(shape);w->setProperty("glassEdge",true);
-            }else if(w->property("glassEdge").toBool()){w->unsetCursor();w->setProperty("glassEdge",false);}
-            return false;
+        if((type!=QEvent::MouseButtonPress && type!=QEvent::MouseButtonDblClick) ||
+           m->button()!=Qt::LeftButton)return false;
+        if(w==header && header->actionAt(m->pos())){
+            pressedMenu=header->actionAt(m->pos());
+            pressPoint=m->globalPos();
+            return true;
         }
-        if(m->button()!=Qt::LeftButton||!window->windowHandle())return false;
-        if(edges)return window->windowHandle()->startSystemResize(edges);
-        if(w==upper.face||w==windowButtons||(w==header&&!header->actionAt(m->pos()))||w->inherits("BackgroundWidget")){
-            if(e->type()==QEvent::MouseButtonDblClick){toggle();return true;}
-            return window->windowHandle()->startSystemMove();
+        if(w==upper.host || w==upper.face || w==windowButtons || w==header ||
+           w->inherits("BackgroundWidget")){
+            if(type==QEvent::MouseButtonDblClick){toggle();return true;}
+            return movePlayer();
         }
         return false;
     }

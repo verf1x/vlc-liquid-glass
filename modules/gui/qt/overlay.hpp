@@ -161,9 +161,15 @@
         fit(lower,QSize(dockWidth,stack->sizeHint().height()));
         stack->activate();
     }
+    void reserveHeader(){
+        const int inset=window->isFullScreen() || window->menuBar()->isHidden()?0:headerHeight;
+        if(window->contentsMargins().top()!=inset)
+            window->setContentsMargins(0,inset,0,0);
+    }
     void syncGeometry(){
         if(arranging||!upper.face||!lower.face)return;
         QScopedValueRollback<bool> lock(arranging,true);
+        reserveHeader();
         if(!window->isVisible()||window->isMinimized()){
             upper.hide();lower.hide();volume.hide();return;
         }
@@ -192,6 +198,7 @@
     void animate(){
         if(arranging)return;
         QScopedValueRollback<bool> lock(arranging,true);
+        reserveHeader();
         const qint64 now=elapsed.elapsed();
         const double dt=qMin<qint64>(50,now-lastTick);lastTick=now;
         if(!controls||!input)attachControls();
