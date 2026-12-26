@@ -384,10 +384,11 @@ public:
             QRectF crop(0,top?0:160,360,42);
             auto parent=menu?player.data():panel->window()->parentWidget();
             if(frameAspect>0 && parent){
-                QSizeF frame=QSizeF(frameAspect,1.).scaled(parent->size(),Qt::KeepAspectRatio);
+                const QRect viewport=parent->contentsRect();
+                QSizeF frame=QSizeF(frameAspect,1.).scaled(viewport.size(),Qt::KeepAspectRatio);
                 if(frame.isEmpty())return;
-                QPointF origin=QPointF(parent->mapToGlobal(QPoint()))+
-                    QPointF((parent->width()-frame.width())*.5,(parent->height()-frame.height())*.5);
+                QPointF origin=QPointF(parent->mapToGlobal(viewport.topLeft()))+
+                    QPointF((viewport.width()-frame.width())*.5,(viewport.height()-frame.height())*.5);
                 QPointF at=QPointF(panel->mapToGlobal(QPoint()))-origin;
                 crop=QRectF(at.x()*360/frame.width(),at.y()*202/frame.height(),
                             panel->width()*360/frame.width(),panel->height()*202/frame.height());
