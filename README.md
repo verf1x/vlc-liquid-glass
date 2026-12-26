@@ -1,22 +1,42 @@
+<div align="center">
+
 # VLC Liquid Glass
 
-[Download for Windows x64](https://github.com/verf1x/vlc-liquid-glass/releases/latest/download/VLC-Liquid-Glass-win64.zip) · [Release notes and checksums](https://github.com/verf1x/vlc-liquid-glass/releases/latest)
+A Windows x64 fork of [VLC 3.0.24](https://github.com/videolan/vlc/tree/3.0.24) with a frosted glass interface built in Qt.
 
-Extract the whole ZIP to a writable folder and open `vlc.exe`. To add desktop and Start menu shortcuts on a fresh install, run `.\install.ps1 -Package .` from the extracted folder in PowerShell.
+**[Download for Windows x64](https://github.com/verf1x/vlc-liquid-glass/releases/latest/download/VLC-Liquid-Glass-win64.zip)** · [Release notes and SHA-256](https://github.com/verf1x/vlc-liquid-glass/releases/latest) · [Build status](https://github.com/verf1x/vlc-liquid-glass/actions/workflows/windows-release.yml)
 
-A Windows x64 fork of [VLC 3.0.24](https://github.com/videolan/vlc/tree/3.0.24) with a redesigned Qt interface.
+![VLC Liquid Glass paused on a Canadian sunset, with a white cone in the header and floating playback controls](extras/liquid-glass/demo/canada.png)
 
-![Floating playback controls over a sunset in Algonquin Park](extras/liquid-glass/demo/sunset.png)
+</div>
 
-The playback bar floats over the video, slides away during playback and stays visible on pause. Move the pointer across the controls to see the lens follow it. The same effect stretches to fit each row in the menus.
+## Watch
 
-| Playback | Menus |
+The header sits above the picture. Drag the cone, a menu label or the empty space to move the window. Click a label to open its menu. Press **F11** to give the video the whole screen.
+
+| Playback | Video menu |
 | --- | --- |
-| ![Playback bar in motion](extras/liquid-glass/demo/playback.gif) | ![Moving between menu items](extras/liquid-glass/demo/menus.gif) |
+| ![The playback bar slides away and returns over the lake](extras/liquid-glass/demo/playing.gif) | ![The glass lens follows the pointer down the Video menu](extras/liquid-glass/demo/menus.gif) |
+| Move the pointer to the bottom edge to bring back the controls. Pause to keep them visible. | The lens expands to the width of each menu row. |
 
-![Detail of the refractive lens over the controls](extras/liquid-glass/demo/lens.gif)
+## Controls
 
-[Full window with aurora](extras/liquid-glass/demo/aurora.png) · [Media menu](extras/liquid-glass/demo/media-menu.png)
+Hover over the speaker to change the volume. Move across the playback buttons to see the lens follow the pointer.
+
+<p align="center">
+  <img src="extras/liquid-glass/demo/lens-compact.gif" width="584" alt="The lens moves between the playback buttons">
+</p>
+
+| Volume slider | Video settings |
+| --- | --- |
+| [![Volume slider over the Swiss Alps](extras/liquid-glass/demo/volume.png)](extras/liquid-glass/demo/volume.png) | [![Video menu above an Alpine glacier](extras/liquid-glass/demo/alpine.png)](extras/liquid-glass/demo/alpine.png) |
+
+## Install
+
+1. Download the [Windows ZIP](https://github.com/verf1x/vlc-liquid-glass/releases/latest/download/VLC-Liquid-Glass-win64.zip) and extract the entire folder somewhere writable.
+2. Run `vlc.exe` for portable use. For desktop and Start menu shortcuts on a fresh install, open PowerShell in that folder and run `.\install.ps1 -Package .`.
+
+The build is unsigned. The installer leaves existing VLC installations and file associations alone.
 
 ## Build for Windows x64
 
@@ -43,19 +63,19 @@ Choose an output folder that does not exist yet. To install for the current Wind
 .\extras\liquid-glass\install.ps1 -Package D:\build\vlc-glass
 ```
 
-The installer creates desktop and Start menu shortcuts. It keeps the original VLC installation and file associations intact.
-
-## Credits and licenses
-
-See the [upstream README](README), [VLC authors](AUTHORS) and [license](COPYING). The interface uses [Inter 4.1](https://github.com/rsms/inter), [Lucide 0.468.0](https://github.com/lucide-icons/lucide) and lens effects adapted from [Smooth](https://github.com/verf1x/smooth/tree/a5b6ae9).
-
-The previews combine captured Qt controls with decoded video frames. A scripted pointer drives the animations. The clips were trimmed, cropped and scaled, with a reduced palette for GIF export.
-
-- Sunset and menu previews use [Algonquin Sunset 2560](https://commons.wikimedia.org/wiki/File:Algonquin_Sunset_2560.webm) by Alexander Kondratskiy, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
-- Aurora and lens previews use [Aurora Australis as seen from ISS](https://svs.gsfc.nasa.gov/31281/) from NASA Scientific Visualization Studio, Global Science and Technology Inc. and Marit Jentoft-Nilsen.
-
 ## Automatic releases
 
 [Windows release](https://github.com/verf1x/vlc-liquid-glass/actions/workflows/windows-release.yml) runs after pushes and merges to `liquid-glass`. It compiles the launcher, cache generator and Qt plugin from the commit. It uses the checksum-pinned [v1.0.1 archive](https://github.com/verf1x/vlc-liquid-glass/releases/tag/v1.0.1) for the VLC 3.0.24 runtime, compiler libraries and licenses. Keep that asset available until the runtime pin is updated.
 
 A Windows runner builds the plugin cache and checks that the player opens a responsive window with the bundled Qt plugin. The publish job increments the patch version and uploads the ZIP and SHA-256 checksum. Superseded commits and previously tagged commits are skipped. To retry a failed build, use **Run workflow** on `liquid-glass`.
+
+## Credits and licenses
+
+See the [upstream README](README), [VLC authors](AUTHORS) and [license](COPYING). The interface uses [Inter 4.1](https://github.com/rsms/inter), [Lucide 0.468.0](https://github.com/lucide-icons/lucide) and lens effects adapted from [Smooth](https://github.com/verf1x/smooth/tree/a5b6ae9).
+
+### Preview footage
+
+Screenshots and GIFs were captured in the [Windows v1.0.2 build](https://github.com/verf1x/vlc-liquid-glass/releases/tag/v1.0.2) with a scripted pointer. The GIFs use cropped or scaled recordings with a reduced palette. The playback lens clip loops forward and backward.
+
+- **Lake and sunset** — [Winter Canadian sunset over woody mountains](https://commons.wikimedia.org/wiki/File:Winter_Canadian_sunset_over_woody_mountains.webm) by David Zhang. The sunset screenshot and playback GIFs are shared under [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/).
+- **Alpine peaks** — [Timelapse of Swiss mountains](https://commons.wikimedia.org/wiki/File:Timelapse_of_Swiss_mountains.webm) by jendall, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The menu and volume previews show the video with the player controls.
