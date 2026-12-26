@@ -186,7 +186,7 @@
     }
     void arrangeTop(const QRect &area){
         windowButtons->move(area.width()-107,6);
-        header->setGeometry(9,6,qMax(40,qMin(idealMenu,windowButtons->x()-18)),28);
+        header->setGeometry(36,6,qMax(40,qMin(idealMenu,windowButtons->x()-45)),28);
         fit(upper,QSize(area.width(),headerHeight));
     }
     void animate(){

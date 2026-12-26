@@ -37,11 +37,11 @@ export CXX
 chmod -R u+rwX "$N/plugins"
 cp libqt_plugin.dll "$N/plugins/gui/"
 cd "$V/bin"
-sed -e 's/@VERSION_MAJOR@/3/g;s/@VERSION_MINOR@/0/g;s/@VERSION_REVISION@/24/g;s/@VERSION_EXTRA@/0/g;s/@VERSION@/3.0.24/g;s/@COPYRIGHT_YEARS@/1996-2026/g;s/"VLC media player"/"VLC Liquid Glass"/g' vlc_win32_rc.rc.in >glass.rc
+sed -e 's/vlc.ico/liquid-glass.ico/g;s/@VERSION_MAJOR@/3/g;s/@VERSION_MINOR@/0/g;s/@VERSION_REVISION@/24/g;s/@VERSION_EXTRA@/0/g;s/@VERSION@/3.0.24/g;s/@COPYRIGHT_YEARS@/1996-2026/g;s/"VLC media player"/"VLC Liquid Glass"/g' vlc_win32_rc.rc.in >glass.rc
 # Layered child windows require a Windows 8+ compatibility declaration.
 sed '/<\/application>/i\            <supportedOS Id="{4a2f28e3-53b9-4441-ba9c-d69d4a4a6e38}"/>\n            <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>' ../extras/package/win32/vlc.exe.manifest >glass.manifest
 sed -i 's/"vlc.exe.manifest"/"glass.manifest"/' glass.rc
-x86_64-w64-mingw32-windres -I../share/icons -I../extras/package/win32 -i glass.rc -o glass.o
+x86_64-w64-mingw32-windres -I"$G/assets" -I../share/icons -I../extras/package/win32 -i glass.rc -o glass.o
 # Link the Qt runtime in the host import table. VLC keeps its normal restricted plugin DLL search path.
 cat >qt_runtime.cpp <<'CPP'
 #include <QApplication>

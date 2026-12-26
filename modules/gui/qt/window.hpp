@@ -235,6 +235,10 @@ public:
         upper.host=makeHost();
         auto strip=new QWidget(upper.host);
         strip->setObjectName("glassStrip");
+        auto logo=new QLabel(strip);
+        logo->setAttribute(Qt::WA_TransparentForMouseEvents);
+        logo->setGeometry(12,9,22,22);
+        logo->setPixmap(QApplication::windowIcon().pixmap(22,22));
         auto menu=new QMenuBar(strip);
         menu->setObjectName("floatingMenu");
         menu->addActions(original->actions());
